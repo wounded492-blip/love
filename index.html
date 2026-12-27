@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Секретное сообщение</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #000;
+      color: #fff;
+      font-family: "Courier New", monospace;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Стартовый экран в стиле терминала */
+    #intro {
+      padding: 24px;
+      max-width: 420px;
+      width: 100%;
+      line-height: 1.6;
+      cursor: pointer;
+    }
+    .sys { color: #ff4d6d; }
+    .ok { color: #4ade80; }
+    .prompt { margin: 18px 0; color: #e5e5e5; }
+    .btn {
+      display: inline-block;
+      background: #9f1239;
+      color: #fff;
+      border: 1px solid #fb7185;
+      padding: 12px 20px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: bold;
+      letter-spacing: 1px;
+      cursor: pointer;
+      margin-bottom: 14px;
+      transition: transform 0.15s, background 0.2s;
+    }
+    .btn:hover { background: #be123c; transform: scale(1.03); }
+    .hint { color: #737373; font-size: 13px; }
+
+    /* Экран с сердцем */
+    #heart-screen {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #000;
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+  </style>
+</head>
+<body>
+
+  <div id="intro">
+    <div><span class="sys">[system]</span> Initializing heart.PROTOCOL_v2.0...</div>
+    <div><span class="ok">[status]</span> READY</div>
+    <div class="prompt">&gt; Секретное сообщение для тебя, открой его</div>
+    <button class="btn" id="openBtn">🔒 СЕКРЕТНОЕ СООБЩЕНИЕ</button>
+    <div class="hint">(или просто нажми в любом месте)</div>
+  </div>
+
+  <div id="heart-screen">
+    <canvas id="canvas"></canvas>
+  </div>
+
+  <script>
+    const phrases = [
+      "я люблю тебя",
+      "я тебя люблю"
+    ];
+
+    const intro = document.getElementById("intro");
+    const heartScreen = document.getElementById("heart-screen");
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    let started = false;
+
+    function startShow() {
+      if (started) return;
+      started = true;
+      intro.style.display = "none";
+      heartScreen.style.display = "block";
+      initHeart();
+    }
+
+    intro.addEventListener("click", startShow);
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resize);
+
+    function initHeart() {
+      resize();
+      const particles = [];
+      const count = 95; // количество надписей
+      const scale = Math.min(canvas.width, canvas.height) / 36;
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+
+      for (let i = 0; i < count; i++) {
+        // Равномерное распределение внутри сердца
+        const t = Math.random() * Math.PI * 2;
+        const r = Math.sqrt(Math.random());
+        const x = 16 * Math.pow(Math.sin(t), 3) * r * scale;
+        const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * r * scale;
+
+        particles.push({
+          text: phrases[Math.floor(Math.random() * phrases.length)], // случайный выбор фразы
+          tx: cx + x,
+          ty: cy + y,
+          x: cx + (Math.random() - 0.5) * canvas.width * 1.2,
+          y: cy + (Math.random() - 0.5) * canvas.height * 1.2,
+          color: Math.random() > 0.25 ? "#ff1f4b" : (Math.random() > 0.5 ? "#ff85a2" : "#ffffff"),
+          size: Math.floor(Math.random() * 6 + 11),
+          speed: 0.02 + Math.random() * 0.03
+        });
+      }
+
+      function animate() {
+        ctx.fillStyle = "rgba(0, 0, 0, 0.25)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const time = Date.now() * 0.003;
+        const pulse = 1 + Math.sin(time) * 0.03; // лёгкая пульсация
+
+        particles.forEach(p => {
+          const targetX = cx + (p.tx - cx) * pulse;
+          const targetY = cy + (p.ty - cy) * pulse;
+          p.x += (targetX - p.x) * p.speed;
+          p.y += (targetY - p.y) * p.speed;
+
+          ctx.font = `bold ${p.size}px Arial, sans-serif`;
+          ctx.fillStyle = p.color;
+          ctx.textAlign = "center";
+          ctx.fillText(p.text, p.x, p.y);
+        });
+
+        requestAnimationFrame(animate);
+      }
+      animate();
+    }
+  </script>
+</body>
+</html>
